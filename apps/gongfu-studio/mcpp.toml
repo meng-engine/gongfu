@@ -21,9 +21,8 @@ agent = "tool"
 [package.metadata.meng.contributes]
 toolkit = "gongfu-studio"
 
-[targets.gongfu-studio-core]
-kind = "lib"
-
+# A program alone: as a library too it would stand in the graph of every build program that takes the tool, beside the
+# packages that program names itself (gongfu.rules).
 [targets.gongfu-studio]
 kind = "bin"
 main = "src/main.cpp"
@@ -33,14 +32,14 @@ sources  = ["src/*.cppm", "src/*.cpp", "src/catalog/*.cppm"]
 cxxflags = ["-ffp-contract=off", "-fno-fast-math"]
 
 [dependencies]
-meng.agent = { git = "https://github.com/meng-engine/magent", rev = "8da498645abac11aa0970d14e039ec9b7caa1cfe", features = ["host"] }  # the command is the subject `gongfu` behind the tool kernel (T0)
+meng.agent = { git = "https://github.com/meng-engine/magent", rev = "06a77cf898e8587436794a0a0389746f0e470bfd", features = ["host"] }  # the command is the subject `gongfu` behind the tool kernel (T0)
 gongfu = { path = "../../." }  # with its computer opponent (gongfu.ai)
 "gongfu.data" = { path = "../../modules/data" }
 "gongfu.present2d" = { path = "../../modules/present2d" }
 nlohmann.json    = "3.12.0"
-mrender = { git = "https://github.com/meng-engine/mrender", rev = "37ce6919b78bbf8c9d546d12ab84b6cbdd27f823" }
-mlibs.image = { git = "https://github.com/meng-engine/mlibs", rev = "5f7492695a1bcd710564e242b8bd300941846912" }
-mlibs.utils = { git = "https://github.com/meng-engine/mlibs", rev = "5f7492695a1bcd710564e242b8bd300941846912" }
+mrender = { git = "https://github.com/meng-engine/mrender", rev = "e4a890f2bbdb263f5b6f00be122e52b0bd3554d5" }
+mlibs.image = { git = "https://github.com/meng-engine/mlibs", rev = "3c6c4ea5a2a91853e7a11f403dd7262cf0dbd96a" }
+mlibs.utils = { git = "https://github.com/meng-engine/mlibs", rev = "3c6c4ea5a2a91853e7a11f403dd7262cf0dbd96a" }
 mcpplibs.os      = "0.4.23"
 
 [dev-dependencies]
