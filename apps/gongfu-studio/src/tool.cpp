@@ -8,6 +8,7 @@ import gongfu.ai;
 import gongfu.data;
 import nlohmann.json;
 import mlibs.image;
+import mcpplibs.os;
 import mrender.raster;
 import mrender.vector;
 
@@ -43,17 +44,8 @@ std::vector<std::string> list_of(std::string_view text) {
     return out;
 }
 
-std::filesystem::path path_of(std::string_view s) { return std::filesystem::path(std::u8string(reinterpret_cast<const char8_t*>(s.data()), s.size())); }
-
-std::string utf8(const std::filesystem::path& p) {
-    const std::u8string u = p.generic_u8string();
-    return {reinterpret_cast<const char*>(u.data()), u.size()};
-}
-
-std::string read(const std::filesystem::path& p) {
-    std::ifstream in(p, std::ios::binary);
-    return {std::istreambuf_iterator<char>(in), {}};
-}
+using mcpplibs::os::fs::from_utf8;
+std::string read(const std::filesystem::path& p) { return mcpplibs::os::fs::read(p).value_or(""); }
 
 // What a request lacks, said: the failure's text (the catalog answers what it needs before it runs).
 int usage(std::ostream& err, std::string_view what) {
@@ -62,7 +54,7 @@ int usage(std::ostream& err, std::string_view what) {
 }
 
 int cut(const std::filesystem::path& file, const Arguments& args, std::ostream& records, std::ostream& err) {
-    const std::filesystem::path out = path_of(args.value("out").value_or("."));
+    const std::filesystem::path out = from_utf8(args.value("out").value_or("."));
     const mlibs::image::Key key = key_of(args).value_or(mlibs::image::Key{});
     const std::int32_t gap = number<std::int32_t>(args, "gap").value_or(8);
     const std::int64_t min_area = number<std::int64_t>(args, "min").value_or(400);
@@ -72,7 +64,7 @@ int cut(const std::filesystem::path& file, const Arguments& args, std::ostream& 
     const double scale = std::clamp(number<double>(args, "scale").value_or(1.0), 0.05, 1.0);
     // > 0: the atlas as lossy WebP at this quality, else PNG.
     const float webp = args.value("webp") ? std::clamp(number<float>(args, "webp").value_or(85.0f), 1.0f, 100.0f) : 0.0f;
-    nlohmann::json report = {{"command", "cut"}, {"sheet", utf8(file)}};
+    nlohmann::json report = {{"command", "cut"}, {"sheet", mcpplibs::os::fs::generic_utf8(file)}};
     auto img = mlibs::image::load(file);
     if (!img) {
         report["error"] = img.error();
@@ -129,13 +121,13 @@ int cut(const std::filesystem::path& file, const Arguments& args, std::ostream& 
 // A picture made ready for a look: keyed out (a plain background), trimmed to
 // what it shows, scaled down to a width, written as PNG or WebP by its name.
 int picture(const std::filesystem::path& file, const Arguments& args, std::ostream& records, std::ostream& err) {
-    const std::filesystem::path out = path_of(args.value("out").value_or(""));
+    const std::filesystem::path out = from_utf8(args.value("out").value_or(""));
     const std::optional<mlibs::image::Key> key = key_of(args);
     const bool trim = args.flag("trim");
     const std::int32_t width = args.value("width") ? std::max(1, number<std::int32_t>(args, "width").value_or(1)) : 0;
     const float quality = std::clamp(number<float>(args, "quality").value_or(85.0f), 1.0f, 100.0f);
     if (out.empty()) return usage(err, "picture needs --out");
-    nlohmann::json report = {{"command", "picture"}, {"from", utf8(file)}};
+    nlohmann::json report = {{"command", "picture"}, {"from", mcpplibs::os::fs::generic_utf8(file)}};
     auto img = mlibs::image::load(file);
     if (!img) {
         report["ok"] = false;
@@ -159,7 +151,7 @@ int picture(const std::filesystem::path& file, const Arguments& args, std::ostre
     const auto saved = webp ? mlibs::image::save_webp(out, mlibs::image::view(*img), {.quality = quality}) : mlibs::image::save_png(out, mlibs::image::view(*img));
     report["ok"] = saved.has_value();
     if (!saved) report["error"] = saved.error();
-    report["file"] = utf8(out);
+    report["file"] = mcpplibs::os::fs::generic_utf8(out);
     report["size"] = {img->width, img->height};
     std::error_code ec;
     report["bytes"] = std::filesystem::file_size(out, ec);
@@ -178,7 +170,7 @@ std::expected<void, std::string> load_pictures(std::vector<gongfu::present2d::Pi
         return px;
     };
     for (gongfu::present2d::Picture& pic : pictures) {
-        auto img = mlibs::image::load(dir / path_of(pic.file));
+        auto img = mlibs::image::load(dir / from_utf8(pic.file));
         if (!img) return std::unexpected(std::format("picture `{}` ({}): {}", pic.name, pic.file, img.error()));
         if (const auto& r = pic.relief) {
             const auto n = mlibs::image::normal_map(*img, {.bevel = r->bevel, .detail = r->detail, .smooth = r->smooth, .strength = r->strength});
@@ -192,7 +184,7 @@ std::expected<void, std::string> load_pictures(std::vector<gongfu::present2d::Pi
 
 int sheet(const std::filesystem::path& dir, const Arguments& args, std::ostream& records, std::ostream& err) {
     const std::string name = args.value("name").value_or("");
-    const std::filesystem::path out = path_of(args.value("out").value_or(""));
+    const std::filesystem::path out = from_utf8(args.value("out").value_or(""));
     const std::size_t palette = number<std::size_t>(args, "palette").value_or(0);
     gongfu::studio::SheetOptions options;
     if (auto clips = args.value("clips")) options.clips = list_of(*clips);
@@ -205,10 +197,10 @@ int sheet(const std::filesystem::path& dir, const Arguments& args, std::ostream&
     if (auto columns = number<int>(args, "columns")) options.columns = *columns;
     if (auto boxes = args.value("boxes")) options.boxes = *boxes != "false";
     if (name.empty() || out.empty()) return usage(err, "sheet needs a fighter's name and --out");
-    const auto file = [&](std::string_view kind) { return dir / path_of(std::format("{}.{}.gongfu.toml", name, kind)); };
+    const auto file = [&](std::string_view kind) { return dir / from_utf8(std::format("{}.{}.gongfu.toml", name, kind)); };
     const std::string boxes = std::filesystem::exists(file("boxes")) ? read(file("boxes")) : std::string();
-    auto fighter = gongfu::data::read_fighter(read(file("fighter")), utf8(file("fighter").filename()), boxes, utf8(file("boxes").filename()));
-    auto look = gongfu::present2d::read_look(read(file("look")), utf8(file("look").filename()));
+    auto fighter = gongfu::data::read_fighter(read(file("fighter")), mcpplibs::os::fs::generic_utf8(file("fighter").filename()), boxes, mcpplibs::os::fs::generic_utf8(file("boxes").filename()));
+    auto look = gongfu::present2d::read_look(read(file("look")), mcpplibs::os::fs::generic_utf8(file("look").filename()));
     nlohmann::json report = {{"command", "sheet"}, {"fighter", name}};
     if (!fighter || !look) {
         std::vector<std::string> problems;
@@ -241,7 +233,7 @@ int sheet(const std::filesystem::path& dir, const Arguments& args, std::ostream&
     std::ofstream f(out, std::ios::binary);
     f.write(reinterpret_cast<const char*>(s->png.data()), static_cast<std::streamsize>(s->png.size()));
     report["ok"] = static_cast<bool>(f);
-    report["png"] = utf8(out);
+    report["png"] = mcpplibs::os::fs::generic_utf8(out);
     report["size"] = {s->width, s->height};
     report["cells"] = s->cells;
     records << report.dump() << '\n';
@@ -252,7 +244,7 @@ int embed(const std::filesystem::path& dir, const Arguments& args, std::ostream&
     gongfu::studio::EmbedOptions o;
     o.module = args.value("module").value_or("");
     o.ns = args.value("namespace").value_or("");
-    const std::filesystem::path out = path_of(args.value("out").value_or(""));
+    const std::filesystem::path out = from_utf8(args.value("out").value_or(""));
     if (o.module.empty() || o.ns.empty() || out.empty()) return usage(err, "embed needs --module, --namespace and --out");
     auto text = gongfu::studio::partition(dir, o);
     if (!text) {
@@ -269,8 +261,8 @@ int embed(const std::filesystem::path& dir, const Arguments& args, std::ostream&
 // Every pair of a directory's fighters, played by bots.
 int stage(const std::filesystem::path& dir, const Arguments& args, std::ostream& records, std::ostream& err) {
     const std::string name = args.value("name").value_or("");
-    const std::filesystem::path out = path_of(args.value("out").value_or(""));
-    const std::filesystem::path fighters_dir = path_of(args.value("fighters").value_or(""));
+    const std::filesystem::path out = from_utf8(args.value("out").value_or(""));
+    const std::filesystem::path fighters_dir = from_utf8(args.value("fighters").value_or(""));
     const std::vector<std::string> who = list_of(args.value("who").value_or(""));
     const double at = number<double>(args, "at").value_or(960), apart = number<double>(args, "apart").value_or(300);
     const std::int32_t frame = number<std::int32_t>(args, "frame").value_or(0);
@@ -282,8 +274,8 @@ int stage(const std::filesystem::path& dir, const Arguments& args, std::ostream&
         records << report.dump() << '\n';
         return 1;
     };
-    const auto file = dir / path_of(std::format("{}.stage.gongfu.toml", name));
-    auto st = gongfu::present2d::read_stage(read(file), utf8(file.filename()));
+    const auto file = dir / from_utf8(std::format("{}.stage.gongfu.toml", name));
+    auto st = gongfu::present2d::read_stage(read(file), mcpplibs::os::fs::generic_utf8(file.filename()));
     if (!st) {
         std::vector<std::string> problems;
         for (const auto& d : st.error()) problems.push_back(d.text());
@@ -295,10 +287,10 @@ int stage(const std::filesystem::path& dir, const Arguments& args, std::ostream&
     std::vector<gongfu::Fighter> fighters;
     std::vector<gongfu::present2d::Look> looks;
     for (const std::string& f : who) {
-        const auto path = [&](std::string_view kind) { return fighters_dir / path_of(std::format("{}.{}.gongfu.toml", f, kind)); };
+        const auto path = [&](std::string_view kind) { return fighters_dir / from_utf8(std::format("{}.{}.gongfu.toml", f, kind)); };
         const std::string boxes = std::filesystem::exists(path("boxes")) ? read(path("boxes")) : std::string();
-        auto fighter = gongfu::data::read_fighter(read(path("fighter")), utf8(path("fighter").filename()), boxes, utf8(path("boxes").filename()));
-        auto look = gongfu::present2d::read_look(read(path("look")), utf8(path("look").filename()));
+        auto fighter = gongfu::data::read_fighter(read(path("fighter")), mcpplibs::os::fs::generic_utf8(path("fighter").filename()), boxes, mcpplibs::os::fs::generic_utf8(path("boxes").filename()));
+        auto look = gongfu::present2d::read_look(read(path("look")), mcpplibs::os::fs::generic_utf8(path("look").filename()));
         if (!fighter || !look) return fail({std::format("fighter `{}` does not read", f)});
         gongfu::present2d::bind(*look, *fighter);
         if (auto loaded = load_pictures(look->pictures, fighters_dir, images); !loaded) return fail({loaded.error()});
@@ -333,7 +325,7 @@ int stage(const std::filesystem::path& dir, const Arguments& args, std::ostream&
     std::ofstream f(out, std::ios::binary);
     f.write(reinterpret_cast<const char*>(png->data()), static_cast<std::streamsize>(png->size()));
     report["ok"] = static_cast<bool>(f);
-    report["png"] = utf8(out);
+    report["png"] = mcpplibs::os::fs::generic_utf8(out);
     records << report.dump() << '\n';
     return f ? 0 : 1;
 }
@@ -341,11 +333,11 @@ int stage(const std::filesystem::path& dir, const Arguments& args, std::ostream&
 int versus(const std::filesystem::path& dir, const Arguments& args, std::ostream& records, std::ostream& err) {
     const std::int32_t rounds = std::max(1, number<std::int32_t>(args, "rounds").value_or(200));
     const std::uint64_t seed = number<std::uint64_t>(args, "seed").value_or(1);
-    const std::filesystem::path system_file = path_of(args.value("system").value_or(""));
-    nlohmann::json report = {{"command", "versus"}, {"dir", utf8(dir)}, {"rounds", rounds}, {"seed", seed}};
+    const std::filesystem::path system_file = from_utf8(args.value("system").value_or(""));
+    nlohmann::json report = {{"command", "versus"}, {"dir", mcpplibs::os::fs::generic_utf8(dir)}, {"rounds", rounds}, {"seed", seed}};
     gongfu::SystemDef system;
     if (!system_file.empty()) {
-        auto read_system = gongfu::data::read_system(read(system_file), utf8(system_file.filename()));
+        auto read_system = gongfu::data::read_system(read(system_file), mcpplibs::os::fs::generic_utf8(system_file.filename()));
         if (!read_system) {
             std::vector<std::string> problems;
             for (const auto& d : read_system.error()) problems.push_back(d.text());
@@ -360,7 +352,7 @@ int versus(const std::filesystem::path& dir, const Arguments& args, std::ostream
     std::vector<std::string> names, problems;
     for (const auto& f : gongfu::studio::fighters_in(dir)) {
         const std::string boxes = std::filesystem::exists(f.boxes) ? read(f.boxes) : std::string();
-        auto one = gongfu::data::read_fighter(read(f.fighter), utf8(f.fighter.filename()), boxes, utf8(f.boxes.filename()));
+        auto one = gongfu::data::read_fighter(read(f.fighter), mcpplibs::os::fs::generic_utf8(f.fighter.filename()), boxes, mcpplibs::os::fs::generic_utf8(f.boxes.filename()));
         if (!one) {
             for (const auto& d : one.error()) problems.push_back(d.text());
             continue;
@@ -433,10 +425,10 @@ int versus(const std::filesystem::path& dir, const Arguments& args, std::ostream
 // fighter.check and fighter.bake: each fighter's baked hurtboxes, as the files make them now — said current or
 // stale (check), or written (bake).
 int bake_or_check(bool bake, const std::filesystem::path& dir, std::ostream& records, std::ostream& err) {
-    nlohmann::json report = {{"command", bake ? "fighter.bake" : "fighter.check"}, {"dir", utf8(dir)}, {"fighters", nlohmann::json::array()}};
+    nlohmann::json report = {{"command", bake ? "fighter.bake" : "fighter.check"}, {"dir", mcpplibs::os::fs::generic_utf8(dir)}, {"fighters", nlohmann::json::array()}};
     bool ok = true;
     for (const auto& f : gongfu::studio::fighters_in(dir)) {
-        nlohmann::json one = {{"name", f.name}, {"boxes", utf8(f.boxes.filename())}};
+        nlohmann::json one = {{"name", f.name}, {"boxes", mcpplibs::os::fs::generic_utf8(f.boxes.filename())}};
         auto text = gongfu::studio::baked_text(f);
         if (!text) {
             one["status"] = "problems";
@@ -450,7 +442,7 @@ int bake_or_check(bool bake, const std::filesystem::path& dir, std::ostream& rec
         } else {
             const bool same = std::filesystem::exists(f.boxes) && read(f.boxes) == *text;
             one["status"] = same ? "current" : "stale";
-            if (!same) one["fix"] = std::format("gongfu-studio fighter.bake {}", utf8(dir));
+            if (!same) one["fix"] = std::format("gongfu-studio fighter.bake {}", mcpplibs::os::fs::generic_utf8(dir));
             ok = ok && same;
         }
         report["fighters"].push_back(std::move(one));
@@ -458,7 +450,7 @@ int bake_or_check(bool bake, const std::filesystem::path& dir, std::ostream& rec
     report["ok"] = ok;
     records << report.dump() << '\n';
     if (!ok && !bake)
-        err << std::format("baked hurtboxes in {} are not what the looks and moves make now — run `gongfu-studio fighter.bake {}`\n", utf8(dir), utf8(dir));
+        err << std::format("baked hurtboxes in {} are not what the looks and moves make now — run `gongfu-studio fighter.bake {}`\n", mcpplibs::os::fs::generic_utf8(dir), mcpplibs::os::fs::generic_utf8(dir));
     return ok ? 0 : 1;
 }
 
@@ -466,21 +458,17 @@ int bake_or_check(bool bake, const std::filesystem::path& dir, std::ostream& rec
 
 namespace gongfu::studio {
 
-meng::agent::control::Guide Studio::guide() const noexcept {
-    return ::gongfu::studio::ops::guide;  // the catalog's: its doc and its tasks
-}
-
 void Studio::operate(std::string_view op, const meng::agent::Request& request, meng::agent::Answer& answer) {
     std::ostringstream records, err;
     const Arguments args(request);
-    const std::filesystem::path dir = path_of(args.value("dir").value_or(""));
+    const std::filesystem::path dir = from_utf8(args.value("dir").value_or(""));
     int code = 2;
     if (op == "fighter.check" || op == "fighter.bake") code = ::bake_or_check(op == "fighter.bake", dir, records, err);
     else if (op == "fighter.embed") code = ::embed(dir, args, records, err);
     else if (op == "fighter.sheet") code = ::sheet(dir, args, records, err);
     else if (op == "stage.picture") code = ::stage(dir, args, records, err);
-    else if (op == "art.cut") code = ::cut(path_of(args.value("sheet").value_or("")), args, records, err);
-    else if (op == "art.picture") code = ::picture(path_of(args.value("file").value_or("")), args, records, err);
+    else if (op == "art.cut") code = ::cut(from_utf8(args.value("sheet").value_or("")), args, records, err);
+    else if (op == "art.picture") code = ::picture(from_utf8(args.value("file").value_or("")), args, records, err);
     else if (op == "roster.versus") code = ::versus(dir, args, records, err);
     std::istringstream lines(records.str());
     for (std::string line; std::getline(lines, line);)

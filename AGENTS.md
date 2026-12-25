@@ -4,7 +4,7 @@ The rules of the whole system (layers, single owners, agent-native design, deter
 
 ## What this repository is
 
-- A fighting-game framework, layer 3, labelled experimental (D-199). The core (`modules/gongfu`) depends on the standard library alone; presentation and the studio use mlibs, mrender and hanim. It depends on neither meng nor omui; the fighting work in the showcase composes them.
+- A fighting-game framework, layer 3, labelled experimental (D-199). The core (`src/`, the root package) depends on the standard library alone; presentation and the studio use mlibs, mrender and hanim. It depends on neither meng nor omui; the fighting work in the showcase composes them.
 - In 0.1.0 its members are verified and closed, not extended (D-256).
 
 ## Rules of this repository
@@ -31,4 +31,4 @@ Run through the governor (90% of the machine at most): `gongfu-devtools govern -
 
 - [STATUS.md](STATUS.md): this repository's open tasks and reds, at most 200 lines, a row a task (≤ 600 characters, with its evidence).
 - A commit is one checkpoint with its evidence in the body; its subject at most 100 characters. Work arrives on the `design` branch's pull request; it merges with a merge commit only at release quality, after mlibs, mrender and hanim.
-- Detail lives in [docs/](docs); the README stays within 100 lines.
+- Detail lives in [docs/](docs); the README, like each package's, stays within 50 lines.

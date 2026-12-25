@@ -17,4 +17,4 @@ for (const acme::files::FighterFiles& f : acme::files::fighters)   // name, figh
 - **What it carries:** every `<dir>/<name>.fighter.gongfu.toml`, with its `<name>.look.gongfu.toml` and the baked `<name>.boxes.gongfu.toml`. The directory is `fighters/` by default.
 - **How it runs:** as one build action, `gongfu-studio embed`. It runs again whenever a file in the directory changes.
 - **Stale bakes fail:** the action fails, and the build with it, when a boxes file is not what its fighter and look make now. The error names `gongfu-studio bake <dir>`.
-- **Requirement:** the package declares it under `[build-dependencies]` with `host-module = true` ([showcase/fighting](https://github.com/meng-engine/showcase/blob/main/works/fighting) does).
+- **Requirement:** the package declares it under `[build-dependencies]` with `host-module = true` ([showcase/fighting](https://github.com/meng-engine/showcase/blob/main/apps/fighting) does).
