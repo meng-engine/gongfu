@@ -26,7 +26,7 @@ sources = ["src/*.cppm", "src/*.cpp", "src/native/*.cppm", "src/native/*.cpp"]
 
 [dependencies]
 gongfu = { path = "../../." }
-mlibs.utils = { git = "https://github.com/meng-engine/mlibs", rev = "6bf546f2a20e7556631d6d781df2edf2f42ca700" }  # mlibs.names
+mlibs.utils = { git = "https://github.com/meng-engine/mlibs", rev = "40dc29a663c06b24a0fccced62d62155fff4944c" }  # mlibs.names
 marzer.tomlplusplus = "3.4.0"
 
 [dev-dependencies]
