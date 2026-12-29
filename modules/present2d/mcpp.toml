@@ -27,16 +27,16 @@ sources  = ["src/*.cppm", "src/*.cpp", "src/native/*.cpp"]
 cxxflags = ["-ffp-contract=off", "-fno-fast-math"]
 
 [dependencies]
-mlibs.math = { git = "https://github.com/meng-engine/mlibs", rev = "310af8699dda4c65c93207699ee51333f5077f23" }
+mlibs.math = { git = "https://github.com/meng-engine/mlibs", rev = "a41a60505eea6bf278fd30af7b561f7cfa485452" }
 "gongfu" = { path = "../../." }
 "gongfu.data" = { path = "../data" }
 marzer.tomlplusplus   = "3.4.0"
-sunrisepeak.hanim = { git = "https://github.com/Sunrisepeak/hanim", rev = "7d895027d57565bc255b413ab77b14afbf451f89", default-features = false }
-mlibs.geom = { git = "https://github.com/meng-engine/mlibs", rev = "310af8699dda4c65c93207699ee51333f5077f23" }
-mrender = { git = "https://github.com/meng-engine/mrender", rev = "2e169bbeda4995b2b7680088f01aaaa7053c6617", features = ["sprite"] }  # mrender.sprite
+sunrisepeak.hanim = { git = "https://github.com/Sunrisepeak/hanim", rev = "f5664b6fcbcc6c886ad9abf70cf0ebd5cf8279bb", default-features = false }
+mlibs.geom = { git = "https://github.com/meng-engine/mlibs", rev = "a41a60505eea6bf278fd30af7b561f7cfa485452" }
+mrender = { git = "https://github.com/meng-engine/mrender", rev = "41e3aed923f55c2457119d08d7e07359292ada9f", features = ["sprite"] }  # mrender.sprite
 
 [dev-dependencies]
 mcpplibs.mtest = "0.11.7"
-mlibs.utils = { git = "https://github.com/meng-engine/mlibs", rev = "310af8699dda4c65c93207699ee51333f5077f23" }
-mrender = { git = "https://github.com/meng-engine/mrender", rev = "2e169bbeda4995b2b7680088f01aaaa7053c6617", default-features = false }
-mlibs.image = { git = "https://github.com/meng-engine/mlibs", rev = "310af8699dda4c65c93207699ee51333f5077f23" }
+mlibs.utils = { git = "https://github.com/meng-engine/mlibs", rev = "a41a60505eea6bf278fd30af7b561f7cfa485452" }
+mrender = { git = "https://github.com/meng-engine/mrender", rev = "41e3aed923f55c2457119d08d7e07359292ada9f", default-features = false }
+mlibs.image = { git = "https://github.com/meng-engine/mlibs", rev = "a41a60505eea6bf278fd30af7b561f7cfa485452" }
