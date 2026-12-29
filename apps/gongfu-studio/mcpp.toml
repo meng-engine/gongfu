@@ -32,12 +32,12 @@ sources  = ["src/*.cppm", "src/*.cpp", "src/catalog/*.cppm"]
 cxxflags = ["-ffp-contract=off", "-fno-fast-math"]
 
 [dependencies]
-meng.agent = { git = "https://github.com/meng-engine/magent", rev = "87a12b3c17f15df9a97c2ac98c1f2ca47df75575", features = ["host"] }  # the command is the subject `gongfu` behind the tool kernel (T0)
+meng.agent = { git = "https://github.com/meng-engine/magent", rev = "3a944faf93075af1a4e3ce854159c7570a8d6a8b", features = ["host"] }  # the command is the subject `gongfu` behind the tool kernel (T0)
 gongfu = { path = "../../." }  # with its computer opponent (gongfu.ai)
 "gongfu.data" = { path = "../../modules/data" }
 "gongfu.present2d" = { path = "../../modules/present2d" }
 nlohmann.json    = "3.12.0"
-mrender = { git = "https://github.com/meng-engine/mrender", rev = "41e3aed923f55c2457119d08d7e07359292ada9f" }
+mrender = { git = "https://github.com/meng-engine/mrender", rev = "9d15c93013ed8f3c2926e28b9f4944fe5c60e814" }
 mlibs.image = { git = "https://github.com/meng-engine/mlibs", rev = "a41a60505eea6bf278fd30af7b561f7cfa485452" }
 mlibs.utils = { git = "https://github.com/meng-engine/mlibs", rev = "a41a60505eea6bf278fd30af7b561f7cfa485452" }
 mcpplibs.os      = "0.4.27"
